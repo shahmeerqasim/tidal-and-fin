@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tidal &amp; Fin — Editorial Aquarium &amp; Fish Magazine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight text-teal-800">Tidal &amp; Fin</h1>
+        <p class="text-xs text-slate-500">Editorial Aquarium &amp; Fish Magazine &bull; Cloudflare Pages Ready</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="catFilter" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium bg-white">
+          <option value="all">All Topics</option>
+          <option value="freshwater">Freshwater</option>
+          <option value="reef">Reef</option>
+          <option value="planted">Planted</option>
+          <option value="care">Care</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl w-full mx-auto px-4 py-8 flex-1">
+    <div id="articlesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500">
+    Tidal &amp; Fin &bull; Powered by articles.json &amp; GitHub Actions
+  </footer>
+
+  <script>
+    const FALLBACK_ARTICLES = [
+      {
+        id: "starter-nitrogen-cycle",
+        title: "Cycling a New Aquarium Without Losing Fish",
+        category: "care",
+        excerpt: "How ammonia, nitrite, and nitrate establish a stable biofilter before adding livestock.",
+        readTime: "5 min read",
+        publishedAt: "2026-12-22",
+        featured: true,
+        body: "<p>A healthy aquarium relies on nitrifying bacteria colonizing your filter media and substrate.</p><p>Test ammonia and nitrites regularly and verify species-specific stocking limits before introducing fish.</p>",
+        alt: "Planted glass aquarium with filter flow"
+      }
+    ];
+
+    async function loadArticles() {
+      let remote = [];
+      try {
+        const res = await fetch("./articles.json", { cache: "no-store" });
+        if (res.ok) remote = await res.json();
+      } catch (e) {}
+
+      const merged = [...(Array.isArray(remote) ? remote : []), ...FALLBACK_ARTICLES];
+      const seen = new Set();
+      const unique = merged.filter(item => {
+        if (!item || !item.id || seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
+
+      const filterEl = document.getElementById("catFilter");
+      const grid = document.getElementById("articlesGrid");
+
+      function render() {
+        const cat = filterEl.value;
+        const list = cat === "all" ? unique : unique.filter(a => a.category === cat);
+        grid.innerHTML = list.map(a => `
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-teal-700 uppercase">
+              <span>${a.category || "care"}</span>
+              <span class="text-slate-400">${a.publishedAt || ""} &bull; ${a.readTime || "4 min read"}</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">${a.title}</h2>
+            <p class="text-sm text-slate-600">${a.excerpt || ""}</p>
+            <div class="pt-2 text-sm text-slate-700 space-y-2">${a.body || ""}</div>
+          </article>
+        `).join("") || '<p class="text-sm text-slate-500">No articles in this category yet.</p>';
+      }
+
+      filterEl.addEventListener("change", render);
+      render();
+    }
+
+    loadArticles();
+  </script>
+</body>
+</html>
